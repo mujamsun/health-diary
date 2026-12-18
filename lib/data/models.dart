@@ -19,7 +19,7 @@ const intensities = ['가볍게', '보통', '힘들게'];
 const intensityIcon = {'가볍게': 'intensity_light', '보통': 'intensity_mid', '힘들게': 'intensity_hard'};
 const stresses = ['낮음', '중간', '높음'];
 const stressIcon = {'낮음': 'stress_low', '중간': 'stress_mid', '높음': 'stress_high'};
-const drinkKinds = ['이온음료', '카페인 음료', '주스', '우유', '기타'];
+const drinkKinds = ['이온음료', '카페인 음료', '주스', '우유']; // 기타 음료는 otherDrinks 목록
 const drinkIcon = {'이온음료': 'drink_ion', '카페인 음료': 'drink_caffeine', '주스': 'drink_juice', '우유': 'drink_milk', '기타': 'drink_etc'};
 const symptomList = ['두통', '복통', '감기 기운', '피로', '생리통', '기타'];
 const symptomIcon = {'두통': 'sym_headache', '복통': 'sym_stomach', '감기 기운': 'sym_cold', '피로': 'sym_tired', '생리통': 'sym_period', '기타': 'sym_etc'};
@@ -133,7 +133,7 @@ class DailyLog {
   String? symptomEtc, medicine, memo;
   double waterCups;
   Map<String, double> drinks;
-  String drinkEtcName;
+  List<FoodItem> otherDrinks; // 기타 음료 (이름 + 컵)
   Map<String, Meal> meals;
   Map<String, Exercise> exercises;
   DateTime? updatedAt;
@@ -142,7 +142,7 @@ class DailyLog {
       : symptoms = [],
         waterCups = 0,
         drinks = {for (final k in drinkKinds) k: 0},
-        drinkEtcName = '',
+        otherDrinks = [],
         meals = {for (final s in mealSlots) s: Meal(s)},
         exercises = {for (final s in exSlots) s: Exercise(s)};
 
@@ -162,7 +162,13 @@ class DailyLog {
     for (final k in drinkKinds) {
       l.drinks[k] = _num(d[k]);
     }
-    l.drinkEtcName = (d['기타이름'] ?? '').toString();
+    l.otherDrinks = ((d['기타목록'] as List?) ?? [])
+        .map((e) => FoodItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    // 예전 형식(기타 1칸) 호환
+    if (l.otherDrinks.isEmpty && _num(d['기타']) > 0) {
+      l.otherDrinks.add(FoodItem((d['기타이름'] ?? '기타').toString(), _num(d['기타'])));
+    }
     for (final m in (j['meals'] as List? ?? [])) {
       final meal = Meal.fromJson(Map<String, dynamic>.from(m));
       l.meals[meal.slot] = meal;
@@ -187,7 +193,10 @@ class DailyLog {
         'medicine': medicine,
         'memo': memo,
         'water_cups': waterCups,
-        'drinks': {...drinks, '기타이름': drinkEtcName},
+        'drinks': {
+          ...drinks,
+          '기타목록': otherDrinks.where((f) => f.name.trim().isNotEmpty || f.cups > 0).map((f) => f.toJson()).toList(),
+        },
       };
 
   // 홈 화면 진행 상황 (5개 영역)
@@ -199,16 +208,19 @@ class DailyLog {
       symptoms.isNotEmpty || (medicine ?? '').trim().isNotEmpty || (memo ?? '').trim().isNotEmpty;
   int get doneCount => [doneSleep, doneMeal, doneExercise, doneWater, doneEtc].where((b) => b).length;
 
-  double get drinkTotal => drinks.values.fold(0.0, (a, b) => a + b);
+  double get drinkTotal =>
+      drinks.values.fold(0.0, (a, b) => a + b) + otherDrinks.fold(0.0, (a, f) => a + f.cups);
   int get mealCount => meals.values.where((m) => m.hasContent).length;
   int get waterMl => (waterCups * 180).round();
   bool get needsAttention => stress == '높음' || symptoms.isNotEmpty;
   List<String> get symptomTexts =>
       symptoms.map((s) => s == '기타' && (symptomEtc ?? '').isNotEmpty ? '기타: $symptomEtc' : s).toList();
-  String get drinksText => drinkKinds
-      .where((k) => (drinks[k] ?? 0) > 0)
-      .map((k) => '${k == '기타' && drinkEtcName.isNotEmpty ? drinkEtcName : k} ${fmt(drinks[k]!)}컵')
-      .join(' · ');
+  String get drinksText => [
+        for (final k in drinkKinds)
+          if ((drinks[k] ?? 0) > 0) '$k ${fmt(drinks[k]!)}컵',
+        for (final f in otherDrinks)
+          if (f.cups > 0) '${f.name.trim().isEmpty ? '기타' : f.name.trim()} ${fmt(f.cups)}컵',
+      ].join(' · ');
   int get exerciseMinutes => exercises.values.where((e) => e.hasContent).fold(0, (a, e) => a + (e.minutes ?? 0));
 }
 

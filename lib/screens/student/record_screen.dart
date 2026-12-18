@@ -518,21 +518,48 @@ class _RecordScreenState extends State<RecordScreen> {
               child: Row(children: [
                 Dot(drinkIcon[k]!, size: 32),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: k == '기타'
-                      ? TextFormField(
-                          initialValue: l.drinkEtcName,
-                          decoration: const InputDecoration(hintText: '기타 (직접 입력)'),
-                          onChanged: (v) => changed(() => l.drinkEtcName = v),
-                        )
-                      : Text(k, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                ),
+                Expanded(child: Text(k, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
                 const SizedBox(width: 8),
                 CupStepper(value: l.drinks[k] ?? 0, label: k, onChanged: (v) => changed(() => l.drinks[k] = v)),
               ]),
             ),
+          // 기타 음료: 여러 개 추가 가능
+          for (final f in l.otherDrinks)
+            Container(
+              key: ObjectKey(f),
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.lineSoft))),
+              child: Row(children: [
+                const Dot('drink_etc', size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: f.name,
+                    decoration: const InputDecoration(hintText: '음료 이름 (예: 식혜)'),
+                    onChanged: (v) => changed(() => f.name = v),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                CupStepper(value: f.cups, label: f.name, onChanged: (v) => changed(() => f.cups = v)),
+                IconButton(
+                  tooltip: '음료 지우기',
+                  icon: const Icon(LucideIcons.trash2, size: 18, color: C.sub),
+                  onPressed: () => changed(() => l.otherDrinks.remove(f)),
+                ),
+              ]),
+            ),
+          Container(
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.lineSoft))),
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => changed(() => l.otherDrinks.add(FoodItem('', 1))),
+              icon: const Icon(LucideIcons.plus, size: 18),
+              label: const Text('기타 음료 추가'),
+            ),
+          ),
           const SizedBox(height: 6),
-          _hint('카페인 음료는 커피, 에너지음료, 녹차 등을 말해요.'),
+          _hint('카페인 음료는 커피, 에너지음료, 녹차 등을 말해요. 목록에 없는 음료는 \'기타 음료 추가\'로 여러 개 넣을 수 있어요.'),
         ]),
       );
 
