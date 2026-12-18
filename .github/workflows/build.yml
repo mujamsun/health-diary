@@ -20,6 +20,12 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.50.3"
+  # 빌드 번호 = 이 워크플로가 돈 횟수. 앱은 이 번호로 새 버전인지 판단해요.
+  VERSION_ARGS: >-
+    --build-name=1.0.${{ github.run_number }}
+    --build-number=${{ github.run_number }}
+    --dart-define=APP_BUILD=${{ github.run_number }}
+    --dart-define=SITE_URL=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 
 jobs:
   web:
@@ -32,7 +38,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn --dart-define-from-file=supabase_config.json --base-href "/${{ github.event.repository.name }}/"
+      - run: flutter build web --release --no-web-resources-cdn --dart-define-from-file=supabase_config.json $VERSION_ARGS --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -63,7 +69,7 @@ jobs:
             printf "storeFile=release.jks\nstorePassword=%s\nkeyAlias=healthdiary\nkeyPassword=%s\n" "$KS_PW" "$KS_PW" > android/key.properties
           fi
       - run: flutter pub get
-      - run: flutter build apk --release --dart-define-from-file=supabase_config.json
+      - run: flutter build apk --release --dart-define-from-file=supabase_config.json $VERSION_ARGS
       - run: cp build/app/outputs/flutter-apk/app-release.apk health-diary.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -80,7 +86,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define-from-file=supabase_config.json
+      - shell: bash
+        run: flutter build windows --release --dart-define-from-file=supabase_config.json $VERSION_ARGS
       - shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath health-diary-windows.zip
       - uses: actions/upload-artifact@v4
@@ -98,7 +105,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build macos --release --dart-define-from-file=supabase_config.json
+      - run: flutter build macos --release --dart-define-from-file=supabase_config.json $VERSION_ARGS
       - run: |
           cd build/macos/Build/Products/Release
           ditto -c -k --sequesterRsrc --keepParent health_diary.app "$GITHUB_WORKSPACE/health-diary-macos.zip"
@@ -126,6 +133,10 @@ jobs:
           cp site/download.html public/download/index.html
           cp assets/app/app_icon_full.png public/download/icon.png
           find dl -name 'health-diary*' -type f -exec cp {} public/download/ \;
+          # 새 버전 확인용 정보 (앱이 시작할 때 읽어요)
+          NOTES=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          printf '{"build": %s, "version": "1.0.%s", "notes": "%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$NOTES" > public/version.json
+          cat public/version.json
           ls -la public/download
       - uses: actions/configure-pages@v5
         continue-on-error: true

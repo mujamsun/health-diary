@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../update_check.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -25,6 +26,16 @@ Future<void> showAccountSheet(BuildContext context, Profile me) => showModalBott
               onTap: () {
                 Navigator.pop(c);
                 showChangePassword(context);
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(LucideIcons.download),
+              title: const Text('업데이트 확인'),
+              subtitle: Text('지금 버전 ${AppVersion.label}'),
+              onTap: () {
+                Navigator.pop(c);
+                checkForUpdate(context, manual: true);
               },
             ),
             ListTile(

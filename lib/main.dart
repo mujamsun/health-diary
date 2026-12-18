@@ -11,6 +11,7 @@ import 'screens/student/student_shell.dart';
 import 'screens/teacher/teacher_shell.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';
+import 'update_check.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +72,10 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     _sync();
+    // 시작할 때 새 버전 확인
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkForUpdate(context);
+    });
     sb.auth.onAuthStateChange.listen((_) {
       if (mounted) setState(_sync);
     });

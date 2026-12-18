@@ -5,6 +5,7 @@ import '../../data/repo.dart';
 import '../../ui/account_sheet.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../../update_check.dart';
 import 'dashboard_screen.dart';
 import 'student_list_screen.dart';
 import 'manage_screen.dart';
@@ -150,6 +151,12 @@ class _TeacherShellState extends State<TeacherShell> {
             onPressed: () => showChangePassword(context),
             icon: const Icon(LucideIcons.keyRound, size: 16),
             label: const Text('비밀번호 바꾸기'),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(alignment: Alignment.centerLeft, foregroundColor: C.sub),
+            onPressed: () => checkForUpdate(context, manual: true),
+            icon: const Icon(LucideIcons.download, size: 16),
+            label: Text('업데이트 확인 (${AppVersion.label})'),
           ),
           TextButton.icon(
             style: TextButton.styleFrom(alignment: Alignment.centerLeft, foregroundColor: C.sub),
