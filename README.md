@@ -1,17 +1,52 @@
-# health_diary
+# 건강일기 (서울디지텍고등학교 보건실)
 
-A new Flutter project.
+학생이 매일 수면·스트레스·식사·운동·물·몸 상태를 기록하고, 보건 선생님이 확인하고 코멘트를 남기는 앱이에요.
+보건 선생님은 체육·영양 선생님께 상담을 의뢰할 수 있고, 의뢰받은 선생님은 그 학생의 관련 기록만 볼 수 있어요.
 
-## Getting Started
+- 앱: Flutter (안드로이드 APK, 아이폰은 웹앱, 윈도우, 맥)
+- 서버: Supabase (로그인, 데이터베이스, 음식 사진 저장)
 
-This project is a starting point for a Flutter application.
+## 처음 한 번 설정하기
 
-A few resources to get you started if this is your first Flutter project:
+### 1. Supabase
+1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만들어요 (Region: Seoul).
+2. 왼쪽 **SQL Editor**에서 `supabase/migrations/20261218000000_init.sql` 내용을 전부 붙여넣고 **Run**.
+3. `supabase/first_account.sql`의 비밀번호를 바꿔서 **Run** → 보건 선생님 계정(아이디 `nurse`)이 만들어져요.
+4. **Project Settings → API** (또는 Connect)에서 `Project URL`과 `anon`(또는 `publishable`) 키를 복사해 `supabase_config.json`에 넣고 커밋해요.
+   이 두 값은 앱 안에 들어가는 공개용 값이라 저장소에 있어도 괜찮아요. **service_role / secret 키는 절대 넣지 마세요.**
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+### 2. GitHub Pages (웹앱 + 설치 파일 다운로드 페이지)
+저장소 **Settings → Pages → Source**를 **GitHub Actions**로 바꿔요.
+그 뒤 `main`에 코드가 올라갈 때마다 자동으로 빌드되고 아래 주소에 올라가요.
+- 웹앱: `https://mujamsun.github.io/health-diary/`
+- 설치 파일: `https://mujamsun.github.io/health-diary/download/`
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 3. (선택) 안드로이드 서명 키
+저장소 **Settings → Secrets and variables → Actions**에 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`를 넣으면
+APK가 항상 같은 키로 서명돼서, 새 버전을 기존 앱 위에 바로 설치할 수 있어요. (없으면 업데이트 때 앱을 지우고 다시 설치해야 해요. 기록은 서버에 있어서 지워지지 않아요.)
+
+## 사용하는 법
+- 보건 선생님: 선생님 로그인 → 학생 관리에서 학생을 한 명씩 또는 CSV로 등록 → 학생에게 학번과 처음 비밀번호를 알려 줘요.
+- 학생: 학번과 비밀번호로 로그인 → 오늘 기록하기 (입력하는 대로 자동 저장).
+- 체육·영양 선생님 계정은 학생 관리 → 선생님 계정 탭에서 만들어요.
+
+## 개발
+```bash
+flutter pub get
+# 로컬 Supabase (Docker 필요)
+supabase start
+flutter run -d chrome --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=<로컬 anon 키>
+# 실제 서버로 실행
+flutter run --dart-define-from-file=supabase_config.json
+```
+
+## 구조
+- `lib/screens/student/` 학생 화면 (홈, 기록하기, 지난 기록, 코멘트)
+- `lib/screens/teacher/` 선생님 화면 (대시보드, 학생 목록·상세, 학생 관리, 체육·영양 의뢰)
+- `lib/data/` 데이터 모델과 Supabase 호출
+- `supabase/migrations/` 테이블, 접근 권한(RLS), 계정 관리 함수
+- `assets/icons/` 도트 아이콘, `assets/app/` 앱 아이콘
+
+## 개인정보
+학생 건강 정보는 민감정보예요. 실제로 쓰기 전에 학생·보호자 동의를 받아 주세요.
+학생은 자기 기록만, 보건 선생님은 전체 기록을, 체육·영양 선생님은 의뢰받은 학생의 관련 기록만 볼 수 있도록 서버(RLS)에서 막혀 있어요.

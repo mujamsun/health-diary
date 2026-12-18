@@ -137,7 +137,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
           const Loading()
         else
           LayoutBuilder(builder: (c, cons) {
-            final wide = cons.maxWidth >= 1000;
+            final wide = cons.maxWidth >= 940;
             final detail = log == null
                 ? Panel(child: EmptyState(icon: 'empty_record', text: '${mdLabel(date)}에는 기록이 없어요.'))
                 : LogDetailView(log: log, wide: cons.maxWidth >= 700 && !wide);

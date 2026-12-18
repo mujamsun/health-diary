@@ -15,6 +15,21 @@ import 'ui/widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ko');
+  if (AppConfig.supabaseAnonKey.isEmpty || AppConfig.supabaseUrl.contains('YOUR-PROJECT')) {
+    runApp(MaterialApp(
+      theme: buildTheme(),
+      home: const Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('서버 연결 정보가 아직 설정되지 않았어요.\nsupabase_config.json 을 채운 뒤 다시 빌드해 주세요.',
+                textAlign: TextAlign.center),
+          ),
+        ),
+      ),
+    ));
+    return;
+  }
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
   // '로그인 상태 유지'를 끈 경우 앱을 다시 열면 로그아웃
   final prefs = await SharedPreferences.getInstance();

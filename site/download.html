@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>건강일기 설치하기</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { --g:#0E7A63; --gd:#0A5C4A; --mint:#E3F2EC; --ink:#1B2420; --sub:#5B6661; --bg:#F4F6F5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; line-height:1.6; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 60px; }
+  header { display:flex; align-items:center; gap:16px; margin-bottom: 28px; }
+  header img { width:64px; height:64px; border-radius:18px; image-rendering: pixelated; }
+  h1 { margin:0; font-size: 26px; }
+  .sub { color: var(--sub); font-size: 15px; margin:0; }
+  .card { background:#fff; border-radius:18px; padding: 20px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 6px; font-size: 18px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding: 0 20px; border-radius:14px; background:var(--g); color:#fff; font-weight:700; text-decoration:none; margin-top: 8px; }
+  .btn:hover { background: var(--gd); }
+  ol { margin: 8px 0 0; padding-left: 20px; }
+  .note { background: var(--mint); color: var(--gd); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <p class="sub">서울디지텍고등학교 보건실</p>
+      <h1>건강일기 설치하기</h1>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>아이폰 · 아이패드</h2>
+    <ol>
+      <li>아이폰 <b>Safari</b>로 아래 버튼을 눌러 웹앱을 열어요.</li>
+      <li>아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요.</li>
+      <li><b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</li>
+    </ol>
+    <a class="btn" href="../">웹앱 열기</a>
+  </section>
+
+  <section class="card">
+    <h2>안드로이드</h2>
+    <ol>
+      <li>아래 버튼으로 APK 파일을 받아요.</li>
+      <li>받은 파일을 열고, "출처를 알 수 없는 앱" 허용을 물으면 허용해요.</li>
+      <li><b>설치</b>를 누르면 끝이에요.</li>
+    </ol>
+    <a class="btn" href="health-diary.apk" download>안드로이드 앱 받기 (APK)</a>
+  </section>
+
+  <section class="card">
+    <h2>윈도우 PC</h2>
+    <ol>
+      <li>zip 파일을 받아 압축을 풀어요.</li>
+      <li>폴더 안의 <b>health_diary.exe</b>를 실행해요. (경고 창이 뜨면 "추가 정보 → 실행")</li>
+    </ol>
+    <a class="btn" href="health-diary-windows.zip" download>윈도우용 받기</a>
+  </section>
+
+  <section class="card">
+    <h2>맥</h2>
+    <ol>
+      <li>zip 파일을 받아 압축을 풀고, 앱을 <b>응용 프로그램</b> 폴더로 옮겨요.</li>
+      <li>처음 한 번은 앱을 <b>오른쪽 클릭 → 열기</b>로 실행해요.</li>
+    </ol>
+    <a class="btn" href="health-diary-macos.zip" download>맥용 받기</a>
+    <p class="note">PC에서는 설치 없이 브라우저로 <a href="../">웹앱</a>을 열어 써도 돼요.</p>
+  </section>
+
+  <p class="sub">계정은 보건 선생님이 만들어 드려요. 비밀번호를 잊었다면 보건실에 문의하세요.</p>
+</main>
+</body>
+</html>

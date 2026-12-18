@@ -130,11 +130,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Row(children: [
                               Dot(sct.$2, size: 28),
                               const SizedBox(width: 10),
+                              Text(sct.$1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                              const SizedBox(width: 12),
                               Expanded(
-                                  child: Text(sct.$1,
-                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
-                              Flexible(
                                 child: Text(sct.$4,
+                                    textAlign: TextAlign.right,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 14, color: C.sub)),
                               ),
@@ -219,9 +219,8 @@ class _CommentCard extends StatelessWidget {
   final VoidCallback onTap;
   const _CommentCard({required this.c, required this.isNew, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: C.white,
-        borderRadius: BorderRadius.circular(18),
+  Widget build(BuildContext context) => Ink(
+        decoration: BoxDecoration(color: C.white, borderRadius: BorderRadius.circular(18)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,

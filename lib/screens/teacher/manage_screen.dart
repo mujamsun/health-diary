@@ -256,7 +256,7 @@ class _ManageScreenState extends State<ManageScreen> {
         LayoutBuilder(builder: (c, cons) {
           final list = tab == '학생' ? _studentTable() : _teacherTable();
           final side = Column(children: [_addPanel(), const SizedBox(height: 12), _csvPanel()]);
-          if (cons.maxWidth < 1000) return Column(children: [if (tab == '학생') ...[side, const SizedBox(height: 16)], list]);
+          if (cons.maxWidth < 860) return Column(children: [if (tab == '학생') ...[side, const SizedBox(height: 16)], list]);
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(flex: 3, child: list),
             if (tab == '학생') ...[const SizedBox(width: 16), Expanded(flex: 2, child: side)],

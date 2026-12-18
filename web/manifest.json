@@ -1,11 +1,11 @@
 {
-    "name": "health_diary",
-    "short_name": "health_diary",
+    "name": "건강일기",
+    "short_name": "건강일기",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F6F5",
+    "theme_color": "#0E7A63",
+    "description": "서울디지텍고등학교 보건실 건강일기",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

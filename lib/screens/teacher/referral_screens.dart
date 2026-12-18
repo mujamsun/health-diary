@@ -164,7 +164,7 @@ class _ReferralDetailScreenState extends State<ReferralDetailScreen> {
           LayoutBuilder(builder: (c, cons) {
             final table = _table();
             final counsel = _counsel();
-            if (cons.maxWidth < 1000) return Column(children: [table, const SizedBox(height: 16), counsel]);
+            if (cons.maxWidth < 900) return Column(children: [table, const SizedBox(height: 16), counsel]);
             return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(flex: 3, child: table),
               const SizedBox(width: 16),

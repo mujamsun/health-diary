@@ -166,8 +166,9 @@ create policy "profiles: 본인" on public.profiles for select using (id = auth.
 create policy "profiles: 보건 전체" on public.profiles for select using (public.my_role() = 'nurse');
 create policy "profiles: 의뢰 학생" on public.profiles for select
   using (public.my_role() in ('pe','nutrition') and public.is_referred_to_me(id));
-create policy "profiles: 선생님끼리 이름" on public.profiles for select
-  using (public.my_role() in ('pe','nutrition','nurse') and role <> 'student');
+-- 선생님 이름은 모두 볼 수 있음 (코멘트, 상담 기록 작성자 표시)
+create policy "profiles: 선생님 이름" on public.profiles for select
+  using (auth.uid() is not null and role <> 'student');
 
 -- daily_logs (체육·영양 선생님은 직접 조회 불가 → get_referral_logs 함수 사용)
 create policy "logs: 학생 본인" on public.daily_logs for all
