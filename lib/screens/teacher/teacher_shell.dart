@@ -81,7 +81,7 @@ class _TeacherShellState extends State<TeacherShell> {
             child: Row(children: [
               ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset('assets/app/app_icon_full.png', width: 36, height: 36)),
+                  child: Image.asset('assets/app/app_icon_full.png', width: 36, height: 36, filterQuality: FilterQuality.none)),
               const SizedBox(width: 10),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('SDH 건강교실', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
