@@ -75,6 +75,16 @@ class _BodyRecordsPanelState extends State<BodyRecordsPanel> {
   bool get showBp => (hp?.trackBp ?? false) || records.any((r) => r.hasBp);
   bool get showGlucose => (hp?.trackGlucose ?? false) || records.any((r) => r.glucose != null);
 
+  static const metricIcon = {
+    'height': 'body_height',
+    'weight': 'body_weight',
+    'muscle': 'body_muscle',
+    'fat': 'body_fat_mass',
+    'fatPct': 'body_fat_pct',
+    'bp': 'vital_bp',
+    'glucose': 'vital_glucose',
+  };
+
   List<(String, String)> get metricTabs => [
         for (final m in inbodyMetrics) (m.key, m.label),
         if (widget.viewer != BodyViewer.referral && showBp) ('bp', '혈압'),
@@ -151,7 +161,7 @@ class _BodyRecordsPanelState extends State<BodyRecordsPanel> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SectionTitle(
             widget.viewer == BodyViewer.referral ? '키·체중·인바디 변화' : '신체·인바디 변화',
-            icon: 'cat_body',
+            icon: widget.viewer == BodyViewer.referral ? 'chart_shared' : 'chart_trend',
             trailing: canEdit
                 ? FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
@@ -164,14 +174,14 @@ class _BodyRecordsPanelState extends State<BodyRecordsPanel> {
           const SizedBox(height: 14),
           if (records.isEmpty)
             EmptyState(
-              icon: 'empty_record',
+              icon: 'empty_chart',
               text: canEdit
                   ? '아직 신체 기록이 없어요.\n인바디 결과지 사진을 올리고 수치를 적어 보세요.'
                   : '아직 신체 기록이 없어요.',
             )
           else ...[
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in metricTabs) Pill(label: t.$2, on: metric == t.$1, onTap: () => setState(() => metric = t.$1)),
+              for (final t in metricTabs) Pill(label: t.$2, icon: metricIcon[t.$1], on: metric == t.$1, onTap: () => setState(() => metric = t.$1)),
             ]),
             const SizedBox(height: 14),
             _chartBlock(),
@@ -186,7 +196,7 @@ class _BodyRecordsPanelState extends State<BodyRecordsPanel> {
   Widget _healthBox() => Panel(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('건강 정보', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SectionTitle('건강 정보', icon: 'health_other'),
           const SizedBox(height: 4),
           if (nurse) ...[
             const Text('혈압·혈당은 관리가 필요한 학생만 켜 주세요. 켜면 학생 기록 화면에 입력 칸이 생겨요. (입력은 선택)',
@@ -542,7 +552,11 @@ class _BodyRecordEditorState extends State<_BodyRecordEditor> {
     String? hintOf(BodyMetric m) => last == null || m.value(last) == null ? null : '지난번 ${fmt(m.value(last)!)}';
     final camera = ImagePicker().supportsImageSource(ImageSource.camera);
     return AlertDialog(
-      title: Text(widget.record == null ? '신체 기록 추가' : '신체 기록 고치기'),
+      title: Row(children: [
+        const Dot('inbody_manual', size: 32),
+        const SizedBox(width: 8),
+        Expanded(child: Text(widget.record == null ? '신체 기록 추가' : '신체 기록 고치기')),
+      ]),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -561,7 +575,7 @@ class _BodyRecordEditorState extends State<_BodyRecordEditor> {
               ),
             ]),
             const SizedBox(height: 16),
-            const Text('인바디 결과지 사진', style: TextStyle(fontWeight: FontWeight.w500)),
+            const _IconLabel('inbody_photo', '인바디 결과지 사진', bold: false),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
               if (camera)
@@ -596,7 +610,7 @@ class _BodyRecordEditorState extends State<_BodyRecordEditor> {
                 ]),
               ),
             const SizedBox(height: 16),
-            const Text('키 · 체중 · 인바디', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const _IconLabel('inbody_machine', '키 · 체중 · 인바디'),
             const SizedBox(height: 4),
             const Text('잰 것만 적으면 돼요.', style: TextStyle(fontSize: 12, color: C.sub)),
             const SizedBox(height: 8),
@@ -605,13 +619,13 @@ class _BodyRecordEditorState extends State<_BodyRecordEditor> {
             ]),
             if (widget.showBp) ...[
               const SizedBox(height: 18),
-              const Text('혈압 (선택)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const _IconLabel('vital_bp', '혈압 (선택)'),
               const SizedBox(height: 8),
               Wrap(spacing: 12, runSpacing: 12, children: [_numField(bpSys), _numField(bpDia)]),
             ],
             if (widget.showGlucose) ...[
               const SizedBox(height: 18),
-              const Text('혈당 (선택)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const _IconLabel('vital_glucose', '혈당 (선택)'),
               const SizedBox(height: 8),
               Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
                 _numField(glucose),
@@ -862,4 +876,23 @@ class _ChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChartPainter old) => old.series != series || old.hover != hover || old.unit != unit;
+}
+
+/// 기록 창의 작은 제목 (도트 아이콘 + 글자)
+class _IconLabel extends StatelessWidget {
+  final String icon;
+  final String text;
+  final bool bold;
+  const _IconLabel(this.icon, this.text, {this.bold = true});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Dot(icon, size: 26),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(text,
+              style: bold
+                  ? const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)
+                  : const TextStyle(fontWeight: FontWeight.w500)),
+        ),
+      ]);
 }
