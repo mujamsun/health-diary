@@ -61,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(teacher ? AppConfig.schoolName : '${AppConfig.schoolName} 보건실',
                       style: const TextStyle(fontSize: 15, color: C.sub, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 4),
-                  Text(teacher ? '건강일기 선생님 로그인' : '건강일기',
+                  Text(teacher ? 'SDH 건강교실 선생님 로그인' : 'SDH 건강교실',
                       style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, height: 1.3)),
                   const SizedBox(height: 36),
                   LabeledField(

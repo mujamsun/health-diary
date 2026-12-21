@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="건강일기"
+        android:label="SDH 건강교실"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

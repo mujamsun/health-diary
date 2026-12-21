@@ -67,10 +67,11 @@ class Repo {
   static const bucket = 'meal-photos';
   static final Map<String, (String, DateTime)> _urlCache = {};
 
-  static Future<String> uploadPhoto(String studentId, DateTime date, Uint8List bytes, String ext) async {
+  /// [folder]를 주지 않으면 날짜 폴더(음식 사진), 'body'면 인바디 결과지 사진.
+  static Future<String> uploadPhoto(String studentId, DateTime date, Uint8List bytes, String ext, {String? folder}) async {
     final e = ext.toLowerCase().replaceAll('.', '');
     final mime = switch (e) { 'png' => 'image/png', 'webp' => 'image/webp', 'heic' => 'image/heic', _ => 'image/jpeg' };
-    final path = '$studentId/${ymd(date)}/${DateTime.now().millisecondsSinceEpoch}.${e.isEmpty ? 'jpg' : e}';
+    final path = '$studentId/${folder ?? ymd(date)}/${DateTime.now().millisecondsSinceEpoch}.${e.isEmpty ? 'jpg' : e}';
     await sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
     return path;
   }
@@ -204,6 +205,53 @@ class Repo {
     }
     return m;
   }
+
+  // ---------------- 신체·인바디 기록 ----------------
+  static Future<List<BodyRecord>> bodyRecords(String studentId) async {
+    final r = await sb
+        .from('body_records')
+        .select()
+        .eq('student_id', studentId)
+        .order('measured_on')
+        .order('created_at');
+    return r.map(BodyRecord.fromJson).toList();
+  }
+
+  static Future<void> saveBodyRecord(BodyRecord rec) async {
+    final row = rec.toRow();
+    if (rec.id == null) {
+      row['entered_by'] = sb.auth.currentUser!.id;
+      final r = await sb.from('body_records').insert(row).select('id').single();
+      rec.id = r['id'];
+    } else {
+      await sb.from('body_records').update(row).eq('id', rec.id!);
+    }
+  }
+
+  static Future<void> deleteBodyRecord(BodyRecord rec) async {
+    await sb.from('body_records').delete().eq('id', rec.id!);
+    try {
+      await deletePhotos(rec.photos);
+    } catch (_) {}
+  }
+
+  /// 체육/영양 선생님용: 의뢰 학생의 키·체중·인바디 수치만
+  static Future<List<BodyRecord>> referralBodyRecords(String studentId) async {
+    final r = await sb.rpc('get_referral_body', params: {'p_student': studentId}) as List;
+    return r.map((j) => BodyRecord.fromJson(Map<String, dynamic>.from(j))).toList();
+  }
+
+  static Future<HealthProfile> healthProfile(String studentId) async {
+    final r = await sb.from('health_profiles').select().eq('student_id', studentId).maybeSingle();
+    return r == null ? HealthProfile(studentId) : HealthProfile.fromJson(r);
+  }
+
+  /// 보건 선생님: 관리 대상 여부와 건강 문제 저장
+  static Future<void> saveHealthProfile(HealthProfile hp) =>
+      sb.from('health_profiles').upsert(hp.toRow(), onConflict: 'student_id');
+
+  /// 학생: 자기 기타 건강 문제 저장
+  static Future<void> saveMyConditions(String text) => sb.rpc('set_my_conditions', params: {'p_text': text});
 
   // ---------------- 의뢰 ----------------
   static const _refSelect = '*, student:profiles!referrals_student_id_fkey(*)';

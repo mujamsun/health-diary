@@ -44,7 +44,7 @@ class HealthDiaryApp extends StatelessWidget {
   const HealthDiaryApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: '건강일기',
+        title: 'SDH 건강교실',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         locale: const Locale('ko'),

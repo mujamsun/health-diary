@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
+import '../../ui/body_records.dart';
 import '../../ui/photo.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -160,6 +161,8 @@ class _ReferralDetailScreenState extends State<ReferralDetailScreen> {
           const Loading()
         else ...[
           _stats(),
+          const SizedBox(height: 16),
+          BodyRecordsPanel(studentId: widget.referral.studentId, viewer: BodyViewer.referral),
           const SizedBox(height: 16),
           LayoutBuilder(builder: (c, cons) {
             final table = _table();
