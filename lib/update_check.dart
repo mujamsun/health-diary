@@ -47,7 +47,7 @@ String get _downloadUrl {
 /// 업데이트하기: 웹은 새로고침, 안드로이드는 APK 받기, PC 는 다운로드 페이지 열기
 Future<void> applyUpdate() async {
   if (kIsWeb) {
-    reloadPage();
+    await reloadPage();
     return;
   }
   await launchUrl(Uri.parse(_downloadUrl), mode: LaunchMode.externalApplication);
