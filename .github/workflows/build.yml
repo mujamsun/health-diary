@@ -134,7 +134,10 @@ jobs:
           cp assets/app/app_icon_full.png public/download/icon.png
           find dl -name 'health-diary*' -type f -exec cp {} public/download/ \;
           # 새 버전 확인용 정보 (앱이 시작할 때 읽어요)
-          NOTES=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          # PR 을 합친 커밋이면 PR 제목(커밋 본문 첫 줄)을 바뀐 점으로 써요.
+          NOTES=$(git log -1 --pretty=%s)
+          case "$NOTES" in "Merge pull request"*) NOTES=$(git log -1 --pretty=%b | sed -n '/./{p;q}') ;; esac
+          NOTES=$(printf '%s' "$NOTES" | sed 's/\\/\\\\/g; s/"/\\"/g')
           printf '{"build": %s, "version": "1.0.%s", "notes": "%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$NOTES" > public/version.json
           cat public/version.json
           ls -la public/download
