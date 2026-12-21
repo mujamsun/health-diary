@@ -303,3 +303,107 @@ String whenLabel(DateTime t) {
   if (diff.inDays < 1 && now.day == t.day) return '오늘 ${DateFormat('HH:mm').format(t)}';
   return '${t.month}월 ${t.day}일 ${DateFormat('HH:mm').format(t)}';
 }
+
+// ---------------- 신체·인바디 기록 ----------------
+const glucoseTimings = ['공복', '식후', '기타'];
+
+/// 그래프로 볼 수 있는 항목
+class BodyMetric {
+  final String key;
+  final String label;
+  final String unit;
+  final double? Function(BodyRecord r) value;
+  const BodyMetric(this.key, this.label, this.unit, this.value);
+}
+
+final inbodyMetrics = <BodyMetric>[
+  BodyMetric('height', '키', 'cm', (r) => r.heightCm),
+  BodyMetric('weight', '체중', 'kg', (r) => r.weightKg),
+  BodyMetric('muscle', '골격근량', 'kg', (r) => r.muscleKg),
+  BodyMetric('fat', '체지방량', 'kg', (r) => r.fatKg),
+  BodyMetric('fatPct', '체지방률', '%', (r) => r.fatPct),
+];
+final bpSysMetric = BodyMetric('bpSys', '수축기', 'mmHg', (r) => r.bpSys?.toDouble());
+final bpDiaMetric = BodyMetric('bpDia', '이완기', 'mmHg', (r) => r.bpDia?.toDouble());
+final glucoseMetric = BodyMetric('glucose', '혈당', 'mg/dL', (r) => r.glucose?.toDouble());
+
+class BodyRecord {
+  String? id;
+  final String studentId;
+  DateTime measuredOn;
+  double? heightCm, weightKg, muscleKg, fatKg, fatPct;
+  int? bpSys, bpDia, glucose;
+  String? glucoseTiming;
+  String? memo;
+  List<String> photos;
+  String? enteredBy;
+
+  BodyRecord.empty(this.studentId, this.measuredOn) : photos = [];
+
+  factory BodyRecord.fromJson(Map<String, dynamic> j) {
+    final r = BodyRecord.empty(j['student_id'], parseYmd(j['measured_on']));
+    r.id = j['id'];
+    r.heightCm = _numN(j['height_cm']);
+    r.weightKg = _numN(j['weight_kg']);
+    r.muscleKg = _numN(j['muscle_kg']);
+    r.fatKg = _numN(j['fat_kg']);
+    r.fatPct = _numN(j['fat_pct']);
+    r.bpSys = (j['bp_sys'] as num?)?.toInt();
+    r.bpDia = (j['bp_dia'] as num?)?.toInt();
+    r.glucose = (j['glucose'] as num?)?.toInt();
+    r.glucoseTiming = j['glucose_timing'];
+    r.memo = j['memo'];
+    r.photos = ((j['photos'] as List?) ?? []).cast<String>();
+    r.enteredBy = j['entered_by'];
+    return r;
+  }
+
+  Map<String, dynamic> toRow() => {
+        if (id != null) 'id': id,
+        'student_id': studentId,
+        'measured_on': ymd(measuredOn),
+        'height_cm': heightCm,
+        'weight_kg': weightKg,
+        'muscle_kg': muscleKg,
+        'fat_kg': fatKg,
+        'fat_pct': fatPct,
+        'bp_sys': bpSys,
+        'bp_dia': bpDia,
+        'glucose': glucose,
+        'glucose_timing': glucose == null ? null : glucoseTiming,
+        'memo': (memo ?? '').trim().isEmpty ? null : memo!.trim(),
+        'photos': photos,
+      };
+
+  bool get hasBp => bpSys != null || bpDia != null;
+  bool get isEmpty =>
+      inbodyMetrics.every((m) => m.value(this) == null) &&
+      !hasBp &&
+      glucose == null &&
+      photos.isEmpty &&
+      (memo ?? '').trim().isEmpty;
+
+  /// 목록에 보여 줄 수치 요약
+  List<String> get summary => [
+        for (final m in inbodyMetrics)
+          if (m.value(this) != null) '${m.label} ${fmt(m.value(this)!)}${m.unit}',
+        if (hasBp) '혈압 ${bpSys ?? '-'}/${bpDia ?? '-'}',
+        if (glucose != null) '혈당 $glucose${glucoseTiming == null ? '' : '($glucoseTiming)'}',
+      ];
+}
+
+class HealthProfile {
+  final String studentId;
+  bool trackBp;
+  bool trackGlucose;
+  String? conditions;
+  HealthProfile(this.studentId, {this.trackBp = false, this.trackGlucose = false, this.conditions});
+  factory HealthProfile.fromJson(Map<String, dynamic> j) => HealthProfile(j['student_id'],
+      trackBp: j['track_bp'] ?? false, trackGlucose: j['track_glucose'] ?? false, conditions: j['conditions']);
+  Map<String, dynamic> toRow() => {
+        'student_id': studentId,
+        'track_bp': trackBp,
+        'track_glucose': trackGlucose,
+        'conditions': (conditions ?? '').trim().isEmpty ? null : conditions!.trim(),
+      };
+}

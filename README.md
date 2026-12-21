@@ -1,6 +1,7 @@
-# 건강일기 (서울디지텍고등학교 보건실)
+# SDH 건강교실 (서울디지텍고등학교 보건실)
 
 학생이 매일 수면·스트레스·식사·운동·물·몸 상태를 기록하고, 보건 선생님이 확인하고 코멘트를 남기는 앱이에요.
+키·체중·인바디(골격근량, 체지방량, 체지방률)는 학생이나 보건 선생님이 입력하고, 학생별 변화를 그래프로 볼 수 있어요. 혈압·혈당은 보건 선생님이 관리 대상으로 지정한 학생만 입력해요.
 보건 선생님은 체육·영양 선생님께 상담을 의뢰할 수 있고, 의뢰받은 선생님은 그 학생의 관련 기록만 볼 수 있어요.
 
 - 앱: Flutter (안드로이드 APK, 아이폰은 웹앱, 윈도우, 맥)
@@ -11,8 +12,10 @@
 ### 1. Supabase
 1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만들어요 (Region: Seoul).
 2. 왼쪽 **SQL Editor**에서 `supabase/migrations/20261218000000_init.sql` 내용을 전부 붙여넣고 **Run**.
-3. `supabase/first_account.sql`의 비밀번호를 바꿔서 **Run** → 보건 선생님 계정(아이디 `nurse`)이 만들어져요.
-4. **Project Settings → API** (또는 Connect)에서 `Project URL`과 `anon`(또는 `publishable`) 키를 복사해 `supabase_config.json`에 넣고 커밋해요.
+3. `supabase/first_account.sql`의 비밀번호를 바꿔서 **Run** → 보건 선생님 계정(아이디 `Health_Teacher`)이 만들어져요.
+4. 이어서 `supabase/migrations/` 안의 나머지 파일을 날짜 순서대로 하나씩 **Run** 해요.
+   이미 쓰고 있는 프로젝트라면, 새로 생긴 파일만 실행하면 돼요. (예: `20261221000000_body_records.sql` 신체·인바디 기록)
+5. **Project Settings → API** (또는 Connect)에서 `Project URL`과 `anon`(또는 `publishable`) 키를 복사해 `supabase_config.json`에 넣고 커밋해요.
    이 두 값은 앱 안에 들어가는 공개용 값이라 저장소에 있어도 괜찮아요. **service_role / secret 키는 절대 넣지 마세요.**
 
 ### 2. GitHub Pages (웹앱 + 설치 파일 다운로드 페이지)

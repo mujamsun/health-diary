@@ -8,7 +8,8 @@ class PhotoThumb extends StatelessWidget {
   final String path;
   final double size;
   final VoidCallback? onDelete;
-  const PhotoThumb(this.path, {super.key, this.size = 76, this.onDelete});
+  final String label;
+  const PhotoThumb(this.path, {super.key, this.size = 76, this.onDelete, this.label = '음식 사진'});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,7 @@ class PhotoThumb extends StatelessWidget {
             : _box(const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)));
         return Stack(clipBehavior: Clip.none, children: [
           Semantics(
-            label: '음식 사진 크게 보기',
+            label: '$label 크게 보기',
             button: true,
             child: GestureDetector(
               onTap: s.hasData ? () => _open(context, s.data!) : null,

@@ -6,6 +6,7 @@ import 'home_screen.dart';
 import 'record_screen.dart';
 import 'history_screen.dart';
 import 'comments_screen.dart';
+import 'body_screen.dart';
 
 class StudentShell extends StatefulWidget {
   final Profile me;
@@ -30,6 +31,7 @@ class _StudentShellState extends State<StudentShell> {
       RecordScreen(key: ValueKey('r$gen'), me: widget.me),
       HistoryScreen(key: ValueKey('y$gen'), me: widget.me),
       CommentsScreen(key: ValueKey('c$gen'), me: widget.me),
+      BodyScreen(key: ValueKey('b$gen'), me: widget.me),
     ];
     return Scaffold(
       body: SafeArea(bottom: false, child: pages[tab]),
@@ -53,6 +55,7 @@ class _StudentShellState extends State<StudentShell> {
             NavigationDestination(icon: Icon(LucideIcons.squarePen), label: '기록하기'),
             NavigationDestination(icon: Icon(LucideIcons.calendarDays), label: '지난 기록'),
             NavigationDestination(icon: Icon(LucideIcons.messageCircle), label: '코멘트'),
+            NavigationDestination(icon: Icon(LucideIcons.activity), label: '몸 기록'),
           ],
         ),
       ),
