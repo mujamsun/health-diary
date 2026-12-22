@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../ui/body_records.dart';
+import '../../ui/comment_composer.dart';
+import '../../ui/comment_content.dart';
 import '../../ui/log_detail.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -26,8 +28,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Map<String, List<CounselNote>> notes = {};
   bool loading = true;
   Object? error;
-  final draft = TextEditingController();
-  bool sending = false;
+  final draft = CommentDraft();
   int view = 0; // 0: 건강일기, 1: 신체·인바디
 
   Profile get s => widget.student;
@@ -36,6 +37,12 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    draft.dispose();
+    super.dispose();
   }
 
   DateTime get weekEnd {
@@ -333,7 +340,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(c.body, style: const TextStyle(height: 1.5)),
+                  CommentContent(c, style: const TextStyle(height: 1.5)),
                   const SizedBox(height: 4),
                   Text(
                     '${c.authorName ?? ''} · ${whenLabel(c.createdAt)} · ${c.readAt == null ? '학생이 아직 안 읽음' : '학생이 읽음'}',
@@ -343,34 +350,13 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ),
             ),
           const SizedBox(height: 8),
-          LabeledField(
-            '학생에게 남길 말',
-            TextField(
-              controller: draft,
-              minLines: 3,
-              maxLines: 6,
-              decoration: const InputDecoration(hintText: '예: 시험 기간이라도 6시간은 꼭 자도록 해요.'),
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton(
-            onPressed: sending
-                ? null
-                : () async {
-                    if (draft.text.trim().isEmpty) return;
-                    setState(() => sending = true);
-                    try {
-                      await Repo.addComment(log.id!, s.id, draft.text.trim());
-                      draft.clear();
-                      if (mounted) toast(context, '코멘트를 보냈어요. 학생 앱에 알림이 떠요.');
-                      await _load();
-                    } catch (e) {
-                      if (mounted) toast(context, friendlyError(e));
-                    } finally {
-                      if (mounted) setState(() => sending = false);
-                    }
-                  },
-            child: const Text('코멘트 보내기 (학생에게 알림)'),
+          CommentComposer(
+            draft: draft,
+            logId: log.id!,
+            studentId: s.id,
+            onSent: () {
+              if (mounted) _load();
+            },
           ),
         ],
       ],

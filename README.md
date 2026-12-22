@@ -14,7 +14,7 @@
 2. 왼쪽 **SQL Editor**에서 `supabase/migrations/20261218000000_init.sql` 내용을 전부 붙여넣고 **Run**.
 3. `supabase/first_account.sql`의 비밀번호를 바꿔서 **Run** → 보건 선생님 계정(아이디 `Health_Teacher`)이 만들어져요.
 4. 이어서 `supabase/migrations/` 안의 나머지 파일을 날짜 순서대로 하나씩 **Run** 해요.
-   이미 쓰고 있는 프로젝트라면, 새로 생긴 파일만 실행하면 돼요. (예: `20261221000000_body_records.sql` 신체·인바디 기록)
+   이미 쓰고 있는 프로젝트라면, 새로 생긴 파일만 실행하면 돼요. (예: `20261221000000_body_records.sql` 신체·인바디 기록, `20261222030000_comment_attachments.sql` 코멘트 첨부)
 5. **Project Settings → API** (또는 Connect)에서 `Project URL`과 `anon`(또는 `publishable`) 키를 복사해 `supabase_config.json`에 넣고 커밋해요.
    이 두 값은 앱 안에 들어가는 공개용 값이라 저장소에 있어도 괜찮아요. **service_role / secret 키는 절대 넣지 마세요.**
 
@@ -56,7 +56,7 @@ flutter run --dart-define-from-file=supabase_config.json
 - `lib/screens/teacher/` 선생님 화면 (대시보드, 학생 목록·상세, 학생 관리, 체육·영양 의뢰)
 - `lib/data/` 데이터 모델과 Supabase 호출
 - `supabase/migrations/` 테이블, 접근 권한(RLS), 계정 관리 함수
-- `assets/icons/` 도트 아이콘, `assets/app/` 앱 아이콘
+- `assets/icons/` 도트 아이콘 (`emote_*.png`는 코멘트 이모티콘. 파일이 없으면 기본 이모지로 보여요), `assets/app/` 앱 아이콘
 
 ## 개인정보
 학생 건강 정보는 민감정보예요. 실제로 쓰기 전에 학생·보호자 동의를 받아 주세요.
