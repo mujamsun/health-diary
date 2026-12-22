@@ -9,6 +9,7 @@ import '../../update_check.dart';
 import 'dashboard_screen.dart';
 import 'student_list_screen.dart';
 import 'manage_screen.dart';
+import 'missing_sms_screen.dart';
 import 'referral_screens.dart';
 
 class _Menu {
@@ -39,6 +40,7 @@ class _TeacherShellState extends State<TeacherShell> {
         ? [
             _Menu('대시보드', LucideIcons.layoutDashboard, () => DashboardScreen(me: me)),
             _Menu('학생 목록', LucideIcons.users, () => StudentListScreen(me: me)),
+            _Menu('미작성 학생 문자', LucideIcons.messageSquare, () => const MissingSmsScreen()),
             _Menu('학생 관리', LucideIcons.userCog, () => ManageScreen(me: me)),
           ]
         : [
