@@ -2,18 +2,21 @@ import 'package:flutter/foundation.dart';
 import 'models.dart';
 import 'repo.dart';
 
-/// 미작성 학생 문자 알림 (코멘트와 별개)
+/// 미작성 학생 문자와 알림 기록 (코멘트와 별개). 푸시 알림 발송은 push.dart
 
 class SmsMessage {
   final String id;
   final String studentId;
   final String body;
+  final String channel; // sms 문자 | push 휴대폰 알림 | app 앱 안 알림만
   final DateTime createdAt;
   SmsMessage.fromJson(Map<String, dynamic> j)
       : id = j['id'],
         studentId = j['student_id'],
         body = j['body'],
+        channel = j['channel'],
         createdAt = DateTime.parse(j['created_at']).toLocal();
+  String get channelLabel => switch (channel) { 'push' => '휴대폰 알림', 'app' => '앱 안 알림만', _ => '문자' };
 }
 
 /// 입력한 번호를 숫자만 남긴 휴대폰 번호로 바꿔요. 휴대폰 번호가 아니면 null.
@@ -76,7 +79,7 @@ class SmsRepo {
   static Future<void> deletePhone(String studentId) =>
       sb.from('student_contacts').delete().eq('student_id', studentId);
 
-  /// 그 날짜의 일기 때문에 보낸 문자 (학생 id → 가장 최근 문자)
+  /// 그 날짜의 일기 때문에 보낸 문자·알림 (학생 id → 가장 최근 것)
   static Future<Map<String, SmsMessage>> sentFor(DateTime logDate) async {
     final r = await sb.from('sms_messages').select().eq('log_date', ymd(logDate)).order('created_at');
     return {for (final j in r) j['student_id'] as String: SmsMessage.fromJson(j)};

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import 'models.dart';
+import 'push.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 
@@ -16,7 +17,12 @@ class Repo {
     } catch (_) {}
   }
 
-  static Future<void> signOut() => sb.auth.signOut();
+  static Future<void> signOut() async {
+    try {
+      await PushRepo.unregister().timeout(const Duration(seconds: 5));
+    } catch (_) {} // 알림 등록을 못 풀어도 로그아웃은 돼야 해요.
+    await sb.auth.signOut();
+  }
 
   static Future<void> changePassword(String pw) => sb.auth.updateUser(UserAttributes(password: pw));
 

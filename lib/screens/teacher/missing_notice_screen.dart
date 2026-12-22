@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/models.dart';
+import '../../data/push.dart';
 import '../../data/repo.dart';
 import '../../data/sms.dart';
 import '../../ui/theme.dart';
@@ -14,14 +15,15 @@ import 'teacher_shell.dart';
 
 const defaultSmsText = '{이름} 학생, {날짜} 건강일기가 아직 없어요. 잠깐 시간 내서 기록해 주세요. - 보건실';
 
-/// 건강일기를 쓰지 않은 학생에게 선생님 휴대폰의 문자 앱으로 한 명씩 문자 보내기
-class MissingSmsScreen extends StatefulWidget {
-  const MissingSmsScreen({super.key});
+/// 건강일기를 쓰지 않은 학생에게 선생님이 적은 문구를 휴대폰 알림으로 한 번에 보내기.
+/// 알림을 안 켠 학생에게는 선생님 휴대폰의 문자 앱으로 따로 보낼 수 있어요.
+class MissingNoticeScreen extends StatefulWidget {
+  const MissingNoticeScreen({super.key});
   @override
-  State<MissingSmsScreen> createState() => _MissingSmsScreenState();
+  State<MissingNoticeScreen> createState() => _MissingNoticeScreenState();
 }
 
-class _MissingSmsScreenState extends State<MissingSmsScreen> {
+class _MissingNoticeScreenState extends State<MissingNoticeScreen> {
   static const _prefKey = 'missing_sms_text';
 
   DateTime date = today();
@@ -29,6 +31,9 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
   Set<String> written = {};
   Map<String, String> phones = {};
   Map<String, SmsMessage> sent = {};
+  Set<String> pushOn = {}; // 휴대폰 알림을 켠 학생
+  final Set<String> skip = {}; // 보내지 않기로 한 학생
+  bool sending = false;
   bool loading = true;
   Object? error;
   int? grade, cls;
@@ -63,13 +68,14 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
     final req = ++_req;
     setState(() => loading = true);
     try {
-      final r = await Future.wait([Repo.students(), Repo.logsOn(date), SmsRepo.phones(), SmsRepo.sentFor(date)]);
+      final r = await Future.wait([Repo.students(), Repo.logsOn(date), SmsRepo.phones(), SmsRepo.sentFor(date), PushRepo.enabledStudents()]);
       if (!mounted || req != _req) return; // 그사이 다른 날짜를 골랐으면 버림
       setState(() {
         students = r[0] as List<Profile>;
         written = (r[1] as Map<String, DailyLog>).keys.toSet();
         phones = r[2] as Map<String, String>;
         sent = r[3] as Map<String, SmsMessage>;
+        pushOn = r[4] as Set<String>;
         error = null;
         loading = false;
       });
@@ -89,6 +95,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
     setState(() {
       date = d;
       opened.clear();
+      skip.clear();
     });
     _load();
   }
@@ -97,6 +104,39 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
       .where((s) =>
           !written.contains(s.id) && (grade == null || s.grade == grade) && (cls == null || s.classNo == cls))
       .toList();
+
+  Future<void> _push(List<Profile> to) async {
+    final text = textC.text.trim();
+    if (text.isEmpty) {
+      toast(context, '보낼 문구를 먼저 적어 주세요.');
+      return;
+    }
+    final off = to.where((s) => !pushOn.contains(s.id)).length;
+    final again = to.where((s) => sent.containsKey(s.id)).length;
+    if (!await confirm(
+        context,
+        '${to.length}명에게 알림 보내기',
+        [
+          '"${fillSms(text, to.first, date)}"',
+          if (off > 0) '$off명은 아직 휴대폰 알림을 안 켜서, 앱을 열었을 때만 보여요.',
+          if (again > 0) '$again명에게는 이 날짜로 이미 보낸 적이 있어요.',
+        ].join('\n\n'),
+        ok: '보내기')) {
+      return;
+    }
+    setState(() => sending = true);
+    try {
+      final (pushed, appOnly) = await PushRepo.sendMissing(date, text, [for (final s in to) s.id]);
+      if (mounted) {
+        toast(context, '휴대폰 알림 $pushed명${appOnly == 0 ? '' : ', 앱 안 알림만 $appOnly명'}에게 보냈어요.');
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
 
   // 웹(아이폰)에서는 버튼을 누른 바로 그 순간에만 문자 앱을 열 수 있어서, launchUrl 앞에 await 를 두지 않아요.
   Future<void> _send(Profile s) async {
@@ -136,7 +176,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
   }
 
   Future<void> _undoSent(SmsMessage m) async {
-    if (!await confirm(context, '문자 기록 지우기', '보낸 기록만 지워지고, 이미 보낸 문자는 취소되지 않아요. 지울까요?', ok: '지우기')) return;
+    if (!await confirm(context, '보낸 기록 지우기', '기록만 지워지고, 이미 보낸 알림이나 문자는 취소되지 않아요. 지울까요?', ok: '지우기')) return;
     try {
       await SmsRepo.deleteSent(m.id);
       await _load();
@@ -228,9 +268,9 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
   @override
   Widget build(BuildContext context) {
     final m = missing;
-    final noPhone = m.where((s) => phones[s.id] == null).length;
+    final to = m.where((s) => !skip.contains(s.id)).toList();
     return ListView(padding: const EdgeInsets.all(28), children: [
-      PageHeader('미작성 학생 문자', sub: '${mdwLabel(date)} 건강일기 기준', actions: [
+      PageHeader('미작성 학생 알림', sub: '${mdwLabel(date)} 건강일기 기준', actions: [
         OutlinedButton.icon(
             onPressed: _pickDate, icon: const Icon(LucideIcons.calendar, size: 18), label: const Text('날짜 고르기')),
         OutlinedButton.icon(
@@ -254,10 +294,24 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
             Text('일기를 안 쓴 학생 ${m.length}명', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
-                '문자 보냄 ${m.where((s) => sent.containsKey(s.id)).length}명'
-                '${noPhone == 0 ? '' : ' · 전화번호 없음 $noPhone명'}',
+                '휴대폰 알림 켬 ${m.where((s) => pushOn.contains(s.id)).length}명'
+                ' · 보냄 ${m.where((s) => sent.containsKey(s.id)).length}명',
                 style: const TextStyle(fontSize: 13, color: C.sub)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            if (m.isNotEmpty) ...[
+              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                FilledButton.icon(
+                    onPressed: sending || to.isEmpty ? null : () => _push(to),
+                    icon: const Icon(LucideIcons.bellRing, size: 18),
+                    label: Text(sending ? '보내는 중' : '${to.length}명에게 알림 보내기')),
+                TextButton(
+                    onPressed: () => setState(() => to.isEmpty
+                        ? skip.removeAll(m.map((s) => s.id))
+                        : skip.addAll(m.map((s) => s.id))),
+                    child: Text(to.isEmpty ? '모두 선택' : '모두 해제')),
+              ]),
+              const SizedBox(height: 12),
+            ],
             if (m.isEmpty)
               const Padding(padding: EdgeInsets.all(12), child: Text('모두 일기를 썼어요.', style: TextStyle(color: C.sub))),
             for (final s in m) _row(s),
@@ -265,7 +319,8 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
         ),
         const SizedBox(height: 12),
         const Text(
-            '전화번호 CSV는 학번, 전화번호 순서로 적고 "CSV UTF-8"로 저장해 주세요. 전화번호와 문자 기록은 보건 선생님만 볼 수 있어요.',
+            '문자 쓰기는 이 기기의 문자 앱을 열어요. 거기서 전송을 눌러야 보내져요.\n'
+            '전화번호 CSV는 학번, 전화번호 순서로 적고 "CSV UTF-8"로 저장해 주세요. 전화번호와 보낸 기록은 보건 선생님만 볼 수 있어요.',
             style: TextStyle(fontSize: 13, color: C.sub, height: 1.5)),
       ],
     ]);
@@ -280,6 +335,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
               controller: textC,
               minLines: 3,
               maxLines: 6,
+              maxLength: 500,
               onChanged: (v) {
                 setState(() {});
                 _saveText(v);
@@ -287,7 +343,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('{이름}과 {날짜}는 학생마다 알맞게 바뀌어요. 버튼을 누르면 이 기기의 문자 앱이 열리고, 거기서 전송을 눌러야 보내져요.',
+          const Text('{이름}과 {날짜}는 학생마다 알맞게 바뀌어요.',
               style: TextStyle(fontSize: 13, color: C.sub, height: 1.5)),
           if (m.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -340,20 +396,30 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
         spacing: 12,
         runSpacing: 6,
         children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text.rich(TextSpan(children: [
-              TextSpan(text: s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              TextSpan(text: '  ${s.loginId}', style: const TextStyle(color: C.sub, fontSize: 13)),
-            ])),
-            InkWell(
-              onTap: () => _editPhone(s),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(phone == null ? '전화번호 등록하기' : phoneLabel(phone),
-                    style: TextStyle(
-                        fontSize: 14, color: phone == null ? C.primary : C.sub, decoration: TextDecoration.underline)),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Checkbox(
+                value: !skip.contains(s.id),
+                semanticLabel: '${s.name} 선택',
+                onChanged: (v) => setState(() => v == true ? skip.remove(s.id) : skip.add(s.id))),
+            const SizedBox(width: 4),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: '  ${s.loginId}', style: const TextStyle(color: C.sub, fontSize: 13)),
+                TextSpan(
+                    text: pushOn.contains(s.id) ? '  알림 켬' : '  알림 안 켬',
+                    style: TextStyle(color: pushOn.contains(s.id) ? C.primary : C.sub, fontSize: 13)),
+              ])),
+              InkWell(
+                onTap: () => _editPhone(s),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(phone == null ? '전화번호 등록하기' : phoneLabel(phone),
+                      style: TextStyle(
+                          fontSize: 14, color: phone == null ? C.primary : C.sub, decoration: TextDecoration.underline)),
+                ),
               ),
-            ),
+            ]),
           ]),
           Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (waiting) ...[
@@ -367,7 +433,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
               if (done != null)
                 InkWell(
                   onTap: () => _undoSent(done),
-                  child: Badge2('보냄 · ${whenLabel(done.createdAt)}', bg: C.mint, fg: C.primaryDark),
+                  child: Badge2('${done.channelLabel} · ${whenLabel(done.createdAt)}', bg: C.mint, fg: C.primaryDark),
                 ),
               if (phone != null) ...[
                 IconButton(
@@ -375,7 +441,7 @@ class _MissingSmsScreenState extends State<MissingSmsScreen> {
                 OutlinedButton.icon(
                     onPressed: () => _send(s),
                     icon: const Icon(LucideIcons.messageSquare, size: 18),
-                    label: Text(done == null ? '문자 쓰기' : '다시 쓰기')),
+                    label: const Text('문자 쓰기')),
               ],
             ],
           ]),

@@ -7,6 +7,7 @@ Future<void> reloadPage() async {
   try {
     final regs = (await web.window.navigator.serviceWorker.getRegistrations().toDart).toDart;
     for (final r in regs) {
+      if (r.scope.endsWith('/push/')) continue; // 푸시 알림 등록은 그대로 둠
       await r.unregister().toDart;
     }
   } catch (_) {}
@@ -17,7 +18,7 @@ Future<void> reloadPage() async {
     }
   } catch (_) {}
   // 캐시를 건너뛰고 서버에서 새로 받아 브라우저 캐시를 새 파일로 바꿔 둠
-  for (final f in ['./', 'index.html', 'flutter_bootstrap.js', 'flutter.js', 'main.dart.js', 'manifest.json']) {
+  for (final f in ['./', 'index.html', 'flutter_bootstrap.js', 'flutter.js', 'main.dart.js', 'manifest.json', 'push/push.js']) {
     try {
       await web.window.fetch(f.toJS, web.RequestInit(cache: 'reload')).toDart;
     } catch (_) {}
