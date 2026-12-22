@@ -6,6 +6,7 @@ import '../../ui/account_sheet.dart';
 import '../../ui/push_card.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'mission_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final Profile me;
@@ -165,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                   const SizedBox(height: 16),
+                  TodayMissionCard(key: ObjectKey(f)), // 당겨서 새로고침하면 미션도 다시 불러옴
                   if (unread.isNotEmpty || d.comments.isNotEmpty)
                     _CommentCard(c: unread.isNotEmpty ? unread.first : d.comments.first, isNew: unread.isNotEmpty, onTap: () => widget.onGo(3)),
                 ]),

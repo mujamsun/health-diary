@@ -7,6 +7,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../../update_check.dart';
 import 'dashboard_screen.dart';
+import 'mission_screens.dart';
 import 'student_list_screen.dart';
 import 'manage_screen.dart';
 import 'missing_notice_screen.dart';
@@ -39,6 +40,7 @@ class _TeacherShellState extends State<TeacherShell> {
     menus = me.role == 'nurse'
         ? [
             _Menu('대시보드', LucideIcons.layoutDashboard, () => DashboardScreen(me: me)),
+            _Menu('오늘의 미션', LucideIcons.target, () => const MissionListScreen()),
             _Menu('학생 목록', LucideIcons.users, () => StudentListScreen(me: me)),
             _Menu('미작성 학생 알림', LucideIcons.bellRing, () => const MissingNoticeScreen()),
             _Menu('학생 관리', LucideIcons.userCog, () => ManageScreen(me: me)),
