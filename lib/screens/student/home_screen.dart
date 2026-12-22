@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../ui/account_sheet.dart';
+import '../../ui/push_card.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 
@@ -82,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _SquareBtn(icon: LucideIcons.userCog, label: '내 계정', onTap: () => showAccountSheet(context, widget.me)),
                   ]),
                   const SizedBox(height: 16),
+                  const PushCard(),
                   for (final n in notis.take(2)) ...[
                     Panel(
                       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
