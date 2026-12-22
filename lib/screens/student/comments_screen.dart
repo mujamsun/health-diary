@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
+import '../../ui/comment_content.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 
@@ -54,7 +55,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                         Text(whenLabel(cm.createdAt), style: const TextStyle(fontSize: 13, color: C.sub)),
                       ]),
                       const SizedBox(height: 8),
-                      Text(cm.body, style: const TextStyle(fontSize: 15, height: 1.6)),
+                      CommentContent(cm),
                       const SizedBox(height: 6),
                       Text(cm.authorName ?? '보건 선생님', style: const TextStyle(fontSize: 13, color: C.sub)),
                     ]),

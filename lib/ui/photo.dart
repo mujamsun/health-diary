@@ -9,12 +9,14 @@ class PhotoThumb extends StatelessWidget {
   final double size;
   final VoidCallback? onDelete;
   final String label;
-  const PhotoThumb(this.path, {super.key, this.size = 76, this.onDelete, this.label = '음식 사진'});
+  final String bucket;
+  const PhotoThumb(this.path,
+      {super.key, this.size = 76, this.onDelete, this.label = '음식 사진', this.bucket = Repo.bucket});
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<String>(
-      future: Repo.photoUrl(path),
+      future: Repo.photoUrl(path, from: bucket),
       builder: (c, s) {
         final img = s.hasData
             ? Image.network(s.data!, width: size, height: size, fit: BoxFit.cover,

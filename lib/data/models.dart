@@ -224,11 +224,74 @@ class DailyLog {
   int get exerciseMinutes => exercises.values.where((e) => e.hasContent).fold(0, (a, e) => a + (e.minutes ?? 0));
 }
 
+/// 코멘트 첨부 하나. value 는 이모티콘 이름, 저장소 경로, 링크 주소 중 하나예요.
+class CommentAttachment {
+  final String type; // emote | photo | video | link
+  final String value;
+  const CommentAttachment(this.type, this.value);
+  CommentAttachment.fromJson(Map<String, dynamic> j)
+      : type = j['type'],
+        value = j['value'];
+  Map<String, dynamic> toJson() => {'type': type, 'value': value};
+}
+
+/// 첨부 파일의 확장자와 형식
+class MediaKind {
+  final String ext;
+  final String mime;
+  const MediaKind(this.ext, this.mime);
+
+  static const _photo = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'heic': 'image/heic',
+    'gif': 'image/gif',
+  };
+  static const _video = {
+    'mp4': 'video/mp4',
+    'm4v': 'video/mp4',
+    'mov': 'video/quicktime',
+    'webm': 'video/webm',
+    '3gp': 'video/3gpp',
+  };
+
+  /// 파일 이름의 확장자로 정하고, 없으면 [mime]으로 정해요. 넣을 수 없는 형식이면 null.
+  static MediaKind? of(String name, {String? mime, required bool video}) {
+    final map = video ? _video : _photo;
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    if (map[ext] case final m?) return MediaKind(ext, m);
+    final m = mime?.split(';').first;
+    final hit = map.entries.where((e) => e.value == m).firstOrNull;
+    return hit == null ? null : MediaKind(hit.key, hit.value);
+  }
+}
+
+/// 입력한 사이트 주소를 https 주소로 정리. 웹 주소가 아니면 null.
+String? normalizeLink(String input) {
+  final t = input.trim();
+  if (t.isEmpty || t.contains(RegExp(r'\s'))) return null;
+  final u = Uri.tryParse(t.contains('://') ? t : 'https://$t');
+  if (u == null || !(u.isScheme('http') || u.isScheme('https'))) return null;
+  if (!RegExp(r'[^.]\.[^.]').hasMatch(u.host) || u.userInfo.isNotEmpty) return null;
+  return u.toString();
+}
+
+/// 글 안에 적힌 http(s) 주소들
+List<String> linksInText(String text) => RegExp(r"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+")
+    .allMatches(text)
+    .map((m) => normalizeLink(m[0]!.replaceFirst(RegExp(r"[.,!?:;')\]]+$"), '')))
+    .nonNulls
+    .toSet()
+    .toList();
+
 class CommentItem {
   final String id;
   final String logId;
   final String studentId;
   final String body;
+  final List<CommentAttachment> attachments;
   final DateTime createdAt;
   final DateTime? readAt;
   final DateTime? logDate;
@@ -238,10 +301,25 @@ class CommentItem {
         logId = j['log_id'],
         studentId = j['student_id'],
         body = j['body'],
+        attachments = [
+          for (final a in j['attachments'] as List? ?? const [])
+            CommentAttachment.fromJson(Map<String, dynamic>.from(a)),
+        ],
         createdAt = DateTime.parse(j['created_at']).toLocal(),
         readAt = j['read_at'] == null ? null : DateTime.parse(j['read_at']).toLocal(),
         logDate = j['daily_logs'] == null ? null : parseYmd(j['daily_logs']['log_date']),
         authorName = j['author'] == null ? null : j['author']['name'];
+
+  /// '사진 2장 · 링크 1개' 처럼 첨부를 짧게. 첨부가 없으면 빈 글.
+  String get attachmentSummary => [
+        for (final (type, label) in const [
+          ('emote', '이모티콘 %개'),
+          ('photo', '사진 %장'),
+          ('video', '동영상 %개'),
+          ('link', '링크 %개'),
+        ])
+          if (attachments.where((a) => a.type == type).length case final n when n > 0) label.replaceFirst('%', '$n'),
+      ].join(' · ');
 }
 
 class Referral {

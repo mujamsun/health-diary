@@ -81,11 +81,12 @@ class Repo {
     await sb.storage.from(bucket).remove(paths);
   }
 
-  static Future<String> photoUrl(String path) async {
-    final c = _urlCache[path];
+  static Future<String> photoUrl(String path, {String from = bucket}) async {
+    final key = '$from/$path';
+    final c = _urlCache[key];
     if (c != null && c.$2.isAfter(DateTime.now())) return c.$1;
-    final url = await sb.storage.from(bucket).createSignedUrl(path, 3600);
-    _urlCache[path] = (url, DateTime.now().add(const Duration(minutes: 50)));
+    final url = await sb.storage.from(from).createSignedUrl(path, 3600);
+    _urlCache[key] = (url, DateTime.now().add(const Duration(minutes: 50)));
     return url;
   }
 
@@ -110,12 +111,29 @@ class Repo {
     return r.map(CommentItem.fromJson).toList();
   }
 
-  static Future<void> addComment(String logId, String studentId, String body) async {
+  static const commentBucket = 'comment-media';
+  static int _mediaSeq = 0;
+
+  /// 코멘트 사진·동영상 올리기 (보건 선생님만)
+  static Future<String> uploadCommentMedia(String studentId, String logId, Uint8List bytes, MediaKind kind) async {
+    final path = '$studentId/$logId/${DateTime.now().millisecondsSinceEpoch}_${_mediaSeq++}.${kind.ext}';
+    await sb.storage.from(commentBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: kind.mime));
+    return path;
+  }
+
+  static Future<void> deleteCommentMedia(List<String> paths) async {
+    if (paths.isEmpty) return;
+    await sb.storage.from(commentBucket).remove(paths);
+  }
+
+  static Future<void> addComment(String logId, String studentId, String body,
+      {List<CommentAttachment> attachments = const []}) async {
     await sb.from('comments').insert({
       'log_id': logId,
       'student_id': studentId,
       'author_id': sb.auth.currentUser!.id,
       'body': body,
+      if (attachments.isNotEmpty) 'attachments': [for (final a in attachments) a.toJson()],
     });
   }
 
@@ -192,6 +210,14 @@ class Repo {
       for (final d in days) {
         final files = await sb.storage.from(bucket).list(path: '$userId/${d.name}');
         await deletePhotos(files.map((f) => '$userId/${d.name}/${f.name}').toList());
+      }
+    } catch (_) {}
+    try {
+      const all = SearchOptions(limit: 1000);
+      final logs = await sb.storage.from(commentBucket).list(path: userId, searchOptions: all);
+      for (final l in logs) {
+        final files = await sb.storage.from(commentBucket).list(path: '$userId/${l.name}', searchOptions: all);
+        await deleteCommentMedia(files.map((f) => '$userId/${l.name}/${f.name}').toList());
       }
     } catch (_) {}
     await sb.rpc('admin_delete_user', params: {'p_user': userId});
