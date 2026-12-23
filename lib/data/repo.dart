@@ -158,7 +158,10 @@ class Repo {
   static Future<int> notifyMissing(DateTime date) async => (await sb.rpc('notify_missing', params: {'p_date': ymd(date)})) as int;
 
   // ---------------- 보건 선생님 ----------------
-  static Future<List<Profile>> students() async {
+  /// 재학생만 (졸업생은 빼요)
+  static Future<List<Profile>> students() async => (await allStudents()).where((s) => !s.graduated).toList();
+
+  static Future<List<Profile>> allStudents() async {
     final r = await sb.from('profiles').select().eq('role', 'student').order('login_id');
     return r.map(Profile.fromJson).toList();
   }

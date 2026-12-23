@@ -47,6 +47,7 @@ class Profile {
   final String name;
   final int? grade, classNo, number;
   final DateTime? firstLoginAt;
+  final bool graduated;
   Profile.fromJson(Map<String, dynamic> j)
       : id = j['id'],
         role = j['role'],
@@ -55,7 +56,8 @@ class Profile {
         grade = j['grade'],
         classNo = j['class_no'],
         number = j['number'],
-        firstLoginAt = j['first_login_at'] == null ? null : DateTime.parse(j['first_login_at']).toLocal();
+        firstLoginAt = j['first_login_at'] == null ? null : DateTime.parse(j['first_login_at']).toLocal(),
+        graduated = j['graduated_on'] != null;
   String get classLabel => grade == null ? '' : '$grade학년 $classNo반 $number번';
   String get roleLabel =>
       const {'student': '학생', 'nurse': '보건 선생님', 'pe': '체육 선생님', 'nutrition': '영양 선생님'}[role] ?? role;
