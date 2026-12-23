@@ -109,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     teacher
                         ? '계정 종류에 따라 보이는 화면이 달라요. 보건 선생님은 전체 학생을, 체육·영양 선생님은 보건 선생님이 상담을 의뢰한 학생만 볼 수 있어요.'
-                        : '계정은 보건 선생님이 만들어 드려요.\n비밀번호를 잊었다면 보건실에 문의하세요.',
+                        : '계정은 보건 선생님이 만들어 드려요.\n학년이 올라가 학번이 바뀌었다면 새 학번으로 로그인하세요.\n비밀번호를 잊었다면 보건실에 문의하세요.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, color: C.sub, height: 1.5),
                   ),

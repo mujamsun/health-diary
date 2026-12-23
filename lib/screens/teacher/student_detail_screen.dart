@@ -88,7 +88,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
         children: [
           PageHeader(
             s.name,
-            sub: '${s.classLabel} · 학번 ${s.loginId}',
+            sub: '${s.classLabel.isEmpty ? '' : '${s.classLabel} · '}학번 ${s.loginId}',
             back: true,
             actions: [if (log?.needsAttention ?? false) const Badge2('주의')],
           ),
