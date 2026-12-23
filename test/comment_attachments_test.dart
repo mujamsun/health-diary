@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_diary/data/models.dart';
 import 'package:health_diary/ui/comment_composer.dart';
@@ -44,6 +46,12 @@ void main() {
       {'type': 'photo', 'value': 'p2'},
     ]));
     expect(c.attachmentSummary, '이모티콘 1개 · 사진 2장');
+  });
+
+  test('이모티콘마다 그림 파일이 있다', () {
+    for (final e in Emote.all) {
+      expect(File('assets/icons/${e.name}.png').existsSync(), isTrue, reason: e.name);
+    }
   });
 
   testWidgets('이모티콘과 링크를 넣고 뺄 수 있다', (t) async {
