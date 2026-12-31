@@ -1,6 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../data/models.dart';
 import '../data/repo.dart';
@@ -14,7 +15,8 @@ class PendingAttachment {
   final String value; // 이모티콘 이름, 링크 주소, 파일 이름
   final XFile? file;
   final MediaKind? media;
-  const PendingAttachment(this.type, this.value, {this.file, this.media});
+  final String? color; // 이모티콘 색
+  const PendingAttachment(this.type, this.value, {this.file, this.media, this.color});
 }
 
 /// 쓰고 있는 코멘트. 다른 날짜를 보고 와도 남아 있도록 화면이 들고 있어요.
@@ -57,7 +59,7 @@ class CommentDraft extends ChangeNotifier {
           value = await Repo.uploadCommentMedia(studentId, logId, await a.file!.readAsBytes(), a.media!);
           uploaded.add(value);
         }
-        done.add(CommentAttachment(a.type, value));
+        done.add(CommentAttachment(a.type, value, color: a.color));
       }
       saving = true;
       await Repo.addComment(logId, studentId, body, attachments: done);
@@ -92,7 +94,9 @@ class CommentComposer extends StatefulWidget {
 }
 
 class _CommentComposerState extends State<CommentComposer> {
+  static const _colorKey = 'emote_color';
   bool showEmotes = false;
+  EmoteColor color = EmoteColor.pink;
 
   CommentDraft get d => widget.draft;
 
@@ -104,12 +108,32 @@ class _CommentComposerState extends State<CommentComposer> {
     d.changed(() => d.items.add(a));
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _loadColor();
+  }
+
+  /// 마지막으로 고른 이모티콘 색을 기억해요.
+  Future<void> _loadColor() async {
+    final saved = (await SharedPreferences.getInstance()).getString(_colorKey);
+    if (saved != null && mounted) setState(() => color = EmoteColor.byName(saved));
+  }
+
+  Future<void> _pickColor(EmoteColor c) async {
+    setState(() => color = c);
+    await (await SharedPreferences.getInstance()).setString(_colorKey, c.name);
+  }
+
+  int _indexOf(Emote e) =>
+      d.items.indexWhere((a) => a.type == 'emote' && a.value == e.name && a.color == color.name);
+
   void _toggleEmote(Emote e) {
-    final i = d.items.indexWhere((a) => a.type == 'emote' && a.value == e.name);
+    final i = _indexOf(e);
     if (i >= 0) {
       d.changed(() => d.items.removeAt(i));
     } else {
-      _add(PendingAttachment('emote', e.name));
+      _add(PendingAttachment('emote', e.name, color: color.name));
     }
   }
 
@@ -216,9 +240,39 @@ class _CommentComposerState extends State<CommentComposer> {
   Widget _emotePanel() => Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(12)),
-        child: Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
-          for (final e in Emote.all) _emoteButton(e, d.items.any((a) => a.type == 'emote' && a.value == e.name)),
+        child: Column(children: [
+          Wrap(alignment: WrapAlignment.center, children: [for (final c in EmoteColor.all) _colorButton(c)]),
+          const SizedBox(height: 4),
+          Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
+            for (final e in Emote.all) _emoteButton(e, _indexOf(e) >= 0),
+          ]),
         ]),
+      );
+
+  Widget _colorButton(EmoteColor c) => Tooltip(
+        message: c.label,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          selected: c == color,
+          label: '${c.label} 이모티콘',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: d.sending ? null : () => _pickColor(c),
+            child: Container(
+              width: 40,
+              height: 40,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: c == color ? C.primary : Colors.transparent, width: 2),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: c.skin, shape: BoxShape.circle, border: Border.all(color: C.border)),
+              ),
+            ),
+          ),
+        ),
       );
 
   Widget _emoteButton(Emote e, bool on) => Semantics(
@@ -237,7 +291,7 @@ class _CommentComposerState extends State<CommentComposer> {
               width: 72,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(children: [EmoteImage(e.name), Text(e.label, style: const TextStyle(fontSize: 12))]),
+                child: Column(children: [EmoteImage(e.name, color: color.name), Text(e.label, style: const TextStyle(fontSize: 12))]),
               ),
             ),
           ),
@@ -246,7 +300,7 @@ class _CommentComposerState extends State<CommentComposer> {
 
   Widget _preview(PendingAttachment a) {
     final child = a.type == 'emote'
-        ? EmoteImage(a.value)
+        ? EmoteImage(a.value, color: a.color)
         : Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(
                 switch (a.type) {
