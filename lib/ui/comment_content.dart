@@ -19,12 +19,13 @@ class CommentContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     List<String> of(String type) => [for (final a in comment.attachments) if (a.type == type) a.value];
-    final emotes = of('emote'), photos = of('photo'), videos = of('video');
+    final emotes = comment.attachments.where((a) => a.type == 'emote');
+    final photos = of('photo'), videos = of('video');
     // 글 안에 적은 주소도 누를 수 있게 함께 보여 줘요.
     final links = {...of('link').map(normalizeLink).nonNulls, ...linksInText(comment.body)};
     final parts = [
       if (comment.body.isNotEmpty) Text(comment.body, style: style),
-      if (emotes.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final e in emotes) EmoteImage(e)]),
+      if (emotes.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final e in emotes) EmoteImage(e.value, color: e.color)]),
       if (photos.isNotEmpty || videos.isNotEmpty)
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final p in photos)

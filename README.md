@@ -58,7 +58,8 @@ flutter run --dart-define-from-file=supabase_config.json
 - `lib/screens/teacher/` 선생님 화면 (대시보드, 학생 목록·상세, 학생 관리, 체육·영양 의뢰)
 - `lib/data/` 데이터 모델과 Supabase 호출
 - `supabase/migrations/` 테이블, 접근 권한(RLS), 계정 관리 함수
-- `assets/icons/` 도트 아이콘 (`emote_*.png`는 코멘트 이모티콘. 파일이 없으면 기본 이모지로 보여요), `assets/app/` 앱 아이콘
+- `assets/icons/` 도트 아이콘, `assets/app/` 앱 아이콘
+- `assets/emotes/<색>/` 코멘트 이모티콘 (색마다 같은 이름의 그림 16개. 파일이 없으면 기본 이모지로 보여요)
 
 ## 개인정보
 학생 건강 정보는 민감정보예요. 실제로 쓰기 전에 학생·보호자 동의를 받아 주세요.

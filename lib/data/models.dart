@@ -230,11 +230,13 @@ class DailyLog {
 class CommentAttachment {
   final String type; // emote | photo | video | link
   final String value;
-  const CommentAttachment(this.type, this.value);
+  final String? color; // 이모티콘 색
+  const CommentAttachment(this.type, this.value, {this.color});
   CommentAttachment.fromJson(Map<String, dynamic> j)
       : type = j['type'],
-        value = j['value'];
-  Map<String, dynamic> toJson() => {'type': type, 'value': value};
+        value = j['value'],
+        color = j['color'];
+  Map<String, dynamic> toJson() => {'type': type, 'value': value, 'color': ?color};
 }
 
 /// 첨부 파일의 확장자와 형식

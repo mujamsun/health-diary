@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// 코멘트 이모티콘 목록.
-/// 그림은 assets/icons 폴더의 "이름.png" 를 써요. 파일이 없으면 [emoji]가 대신 보이고,
-/// 같은 이름으로 파일을 넣으면 코드 수정 없이 그림으로 바뀌어요.
+/// 그림은 assets/emotes 아래 색 폴더의 "이름.png" 를 써요. 파일이 없으면 [emoji]가 대신 보여요.
 class Emote {
   final String name;
   final String label;
@@ -31,10 +30,34 @@ class Emote {
   static Emote? byName(String name) => all.where((e) => e.name == name).firstOrNull;
 }
 
+/// 이모티콘 피부색. [name]은 assets/emotes 아래 폴더 이름이에요.
+class EmoteColor {
+  final String name;
+  final String label;
+  final Color skin;
+  const EmoteColor(this.name, this.label, this.skin);
+
+  static const mint = EmoteColor('mint', '민트', Color(0xFFBDFDD5));
+  static const pink = EmoteColor('pink', '핑크', Color(0xFFFFD7DD));
+  static const all = [
+    pink,
+    EmoteColor('orange', '주황', Color(0xFFFFC581)),
+    EmoteColor('yellow', '노랑', Color(0xFFFFEFA6)),
+    mint,
+    EmoteColor('sky', '하늘', Color(0xFFCAE3FC)),
+    EmoteColor('purple', '보라', Color(0xFFE1D3FA)),
+    EmoteColor('white', '흰색', Color(0xFFF3F2F0)),
+  ];
+
+  /// 색을 고를 수 있기 전에 보낸 이모티콘에는 색이 없어서 원래 색인 민트로 보여 줘요.
+  static EmoteColor byName(String? name) => all.where((c) => c.name == name).firstOrNull ?? mint;
+}
+
 class EmoteImage extends StatelessWidget {
   final String name;
+  final String? color;
   final double size;
-  const EmoteImage(this.name, {super.key, this.size = 64});
+  const EmoteImage(this.name, {super.key, this.color, this.size = 64});
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +67,7 @@ class EmoteImage extends StatelessWidget {
       image: true,
       excludeSemantics: true,
       child: Image.asset(
-        'assets/icons/$name.png',
+        'assets/emotes/${EmoteColor.byName(color).name}/$name.png',
         width: size,
         height: size,
         filterQuality: FilterQuality.none,

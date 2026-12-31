@@ -68,6 +68,13 @@ flutter:
   assets:
     - assets/icons/
     - assets/app/
+    - assets/emotes/mint/
+    - assets/emotes/pink/
+    - assets/emotes/orange/
+    - assets/emotes/white/
+    - assets/emotes/yellow/
+    - assets/emotes/purple/
+    - assets/emotes/sky/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

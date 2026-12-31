@@ -5,6 +5,7 @@ import 'package:health_diary/data/models.dart';
 import 'package:health_diary/ui/comment_composer.dart';
 import 'package:health_diary/ui/emotes.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> row({String body = '', List? attachments}) => {
       'id': 'c1',
@@ -48,13 +49,25 @@ void main() {
     expect(c.attachmentSummary, '이모티콘 1개 · 사진 2장');
   });
 
-  test('이모티콘마다 그림 파일이 있다', () {
-    for (final e in Emote.all) {
-      expect(File('assets/icons/${e.name}.png').existsSync(), isTrue, reason: e.name);
+  test('색마다 이모티콘 그림 파일이 모두 있다', () {
+    for (final c in EmoteColor.all) {
+      for (final e in Emote.all) {
+        expect(File('assets/emotes/${c.name}/${e.name}.png').existsSync(), isTrue, reason: '${c.name} ${e.name}');
+      }
     }
   });
 
+  test('이모티콘 색을 저장하고 읽는다', () {
+    const pink = CommentAttachment('emote', 'emote_clap', color: 'pink');
+    expect(CommentAttachment.fromJson(pink.toJson()).color, 'pink');
+    // 색이 생기기 전에 보낸 이모티콘은 민트
+    final old = CommentAttachment.fromJson({'type': 'emote', 'value': 'emote_clap'});
+    expect(EmoteColor.byName(old.color), EmoteColor.mint);
+    expect(old.toJson().containsKey('color'), isFalse);
+  });
+
   testWidgets('이모티콘과 링크를 넣고 뺄 수 있다', (t) async {
+    SharedPreferences.setMockInitialValues({});
     final draft = CommentDraft();
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -71,6 +84,18 @@ void main() {
     await t.tap(find.text('박수'));
     await t.pump();
     expect(draft.items.single.value, 'emote_clap');
+    expect(draft.items.single.color, 'pink');
+    // 다른 색은 따로 더해지고, 고른 색을 기억한다
+    await t.tap(find.bySemanticsLabel('하늘 이모티콘'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('박수'));
+    await t.pump();
+    expect(draft.items.map((a) => a.color), ['pink', 'sky']);
+    expect((await SharedPreferences.getInstance()).getString('emote_color'), 'sky');
+    await t.tap(find.text('박수'));
+    await t.pump();
+    await t.tap(find.bySemanticsLabel('핑크 이모티콘'));
+    await t.pumpAndSettle();
     await t.tap(find.text('박수'));
     await t.pump();
     expect(draft.items, isEmpty);
